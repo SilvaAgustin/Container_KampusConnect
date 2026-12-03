@@ -22,6 +22,8 @@ services:
     image: kampus-connect-web:latest
     ports:
       - "8080:3000"  # Port 8080 laptop ke Port 3000 container (Node.js + Express)
+    volumes:
+      - ./public:/app/public
     environment:
       DB_HOST: db
       DB_NAME: ${DB_NAME}
