@@ -36,6 +36,7 @@ async function initDb() {
   }
 }
 
+app.use(express.json());
 app.use(express.static('public'));
 
 app.get('/', (req, res) => {
@@ -50,6 +51,51 @@ app.get('/api/layanan', async (req, res) => {
   } catch (err) {
     console.error('Gagal mengambil data layanan:', err.message);
     res.status(500).json({ error: 'Gagal mengambil data dari database' });
+  }
+});
+
+// Rute API untuk menambah layanan baru ke MySQL
+app.post('/api/layanan', async (req, res) => {
+  const nama = typeof req.body.nama === 'string' ? req.body.nama.trim() : '';
+  const status = typeof req.body.status === 'string' && req.body.status.trim()
+    ? req.body.status.trim()
+    : 'Tersedia';
+
+  if (!nama) {
+    return res.status(400).json({ error: 'Nama layanan wajib diisi' });
+  }
+
+  try {
+    const [result] = await pool.query(
+      'INSERT INTO layanan (nama, status) VALUES (?, ?)',
+      [nama, status]
+    );
+    res.status(201).json({ id: result.insertId, nama, status });
+  } catch (err) {
+    console.error('Gagal menambah layanan:', err.message);
+    res.status(500).json({ error: 'Gagal menyimpan data ke database' });
+  }
+});
+
+// Rute API untuk mengubah status layanan di MySQL
+app.patch('/api/layanan/:id', async (req, res) => {
+  const id = Number(req.params.id);
+  const status = typeof req.body.status === 'string' ? req.body.status.trim() : '';
+
+  if (!Number.isInteger(id) || id <= 0 || !status) {
+    return res.status(400).json({ error: 'ID atau status tidak valid' });
+  }
+
+  try {
+    const [result] = await pool.query('UPDATE layanan SET status = ? WHERE id = ?', [status, id]);
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ error: 'Layanan tidak ditemukan' });
+    }
+    const [rows] = await pool.query('SELECT id, nama, status FROM layanan WHERE id = ?', [id]);
+    res.json(rows[0]);
+  } catch (err) {
+    console.error('Gagal memperbarui status layanan:', err.message);
+    res.status(500).json({ error: 'Gagal memperbarui data di database' });
   }
 });
 
